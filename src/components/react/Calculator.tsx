@@ -29,20 +29,36 @@ interface PackageEntry {
   quantity: number;
 }
 
+function readRouteParam(): { routeId: string; direction: Direction | null } | null {
+  if (typeof window === "undefined") return null;
+  const params = new URLSearchParams(window.location.search);
+  const routeId = params.get("route");
+  if (!routeId) return null;
+  const dirParam = params.get("direction");
+  const direction =
+    dirParam === "import" || dirParam === "export" ? (dirParam as Direction) : null;
+  return { routeId, direction };
+}
+
 const modeLabel: Record<ShippingMode, string> = {
   air: "Air Freight",
   sea: "Sea Freight",
 };
 
 export default function Calculator() {
-  const [direction, setDirection] = useState<Direction>("import");
+  const initialParams = typeof window !== "undefined" ? readRouteParam() : null;
+  const [direction, setDirection] = useState<Direction>(
+    initialParams?.direction ?? "import"
+  );
 
   const routes = useMemo(
     () => activeRoutesByDirection(direction),
     [direction]
   );
 
-  const [selectedRouteId, setSelectedRouteId] = useState<string>("");
+  const [selectedRouteId, setSelectedRouteId] = useState<string>(
+    initialParams?.routeId ?? ""
+  );
   const [packages, setPackages] = useState<PackageEntry[]>([]);
   const [estimate, setEstimate] = useState<EstimateResult | null>(null);
   const [error, setError] = useState<string | null>(null);

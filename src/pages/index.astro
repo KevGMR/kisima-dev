@@ -37,6 +37,7 @@ import {
   locationsLanding,
   importLanding,
   exportLanding,
+  expressRoute,
 } from "@/config/routes";
 
 import heroImg from "@/assets/hero-minimal.jpg";
@@ -127,6 +128,10 @@ const faqs = [
     q: "Can I track my shipment?",
     a: "Yes. Use the tracking tool on this site with the reference we sent you, or message us on WhatsApp.",
   },
+  {
+    q: "Do you offer urgent or next-day shipping?",
+    a: "Yes. We offer a next-day express air freight service from the UK to Nairobi for eligible urgent cargo. See the Express service for details.",
+  },
 ];
 
 const shippingCentreCards = [
@@ -212,6 +217,15 @@ const structuredData = {
             </button>
           </form>
         </div>
+
+        <a
+          href={expressRoute.path}
+          class="mt-5 inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/30 hover:bg-white/20 backdrop-blur-sm px-4 py-2 text-sm font-medium text-white transition-colors"
+        >
+          <span class="w-2 h-2 rounded-full bg-accent animate-pulse" aria-hidden="true"></span>
+          Need it faster? Express UK → Nairobi service
+          <span aria-hidden="true">→</span>
+        </a>
       </div>
     </div>
   </section>

@@ -300,6 +300,13 @@ const countrySeeds: Array<{ slug: string; label: string; title: string; descript
   { slug: "kenya", label: "Kenya", title: "Shipping to and from Kenya | Kisima Cargo", description: "Kisima Cargo's home market and hub. Imports, exports, customs clearance." },
 ];
 
+export const expressRoute: RouteDef = {
+  path: withSlash("/next-day-shipping-uk-to-kenya"),
+  title: "Next-Day Air Freight UK to Nairobi | Express Service | Kisima Cargo",
+  description: "Next-day express air freight from the UK to Nairobi. For urgent cargo that cannot wait. Confirm cut-off times, eligibility and pricing with Kisima Cargo.",
+  label: "Express",
+};
+
 export const countryRoutes: Record<string, RouteDef> = Object.fromEntries(
   countrySeeds.map((c) => [
     c.slug,

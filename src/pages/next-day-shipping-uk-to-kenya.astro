@@ -1,0 +1,399 @@
+---
+/**
+ * src/pages/next-day-shipping-uk-to-kenya.astro
+ * Express air freight page — UK to Nairobi.
+ */
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { Image } from "astro:assets";
+import { site, whatsappLink } from "@/config/site";
+import { toolRoutes, coreRoutes, shippingCentreLanding } from "@/config/routes";
+
+import expressImg from "@/assets/service-air.jpg";
+
+const title = "Next-Day Air Freight UK to Nairobi | Express Service | Kisima Cargo";
+const description = "Next-day express air freight from the UK to Nairobi. For urgent cargo that cannot wait. Confirm cut-off times, eligibility and pricing with Kisima Cargo.";
+const canonicalPath = "/next-day-shipping-uk-to-kenya";
+
+const waHero = whatsappLink("Hello Kisima Cargo. I would like a quote for the next-day express service from the UK to Nairobi.");
+const waCutOff = whatsappLink("Hello Kisima Cargo. I want to send an urgent shipment from the UK to Nairobi using the next-day service. Please confirm the next cut-off time.");
+const waEligibility = whatsappLink("Hello Kisima Cargo. I would like to check if my cargo qualifies for the UK to Nairobi next-day express service.");
+
+const trustBar = [
+  { title: "UK Receiving Point", body: "Hayes, United Kingdom" },
+  { title: "Priority Air Freight", body: "Designed for urgent shipments" },
+  { title: "Shipment Updates", body: "Stay informed while cargo moves" },
+  { title: "Nairobi Arrival", body: "Collection or delivery options" },
+];
+
+const steps = [
+  { n: "01", title: "Send cargo to Kisima UK", body: "Deliver your shipment to our Hayes receiving point before the confirmed express cut-off." },
+  { n: "02", title: "We verify and prepare", body: "Our UK team confirms cargo weight, dimensions and eligibility for the express service." },
+  { n: "03", title: "Priority air freight", body: "Eligible cargo is prepared for priority air movement from the UK to Nairobi." },
+  { n: "04", title: "Collect or delivery", body: "After clearance, collect in Nairobi or request door-to-door delivery where available." },
+];
+
+const whatsAllowed = [
+  "Documents and business samples",
+  "Clothing and fashion items",
+  "Small electronics and appliances",
+  "Urgent business stock",
+  "Replacement parts",
+  "Personal parcels and small commercial shipments",
+];
+
+const restrictionNote = "Batteries, liquids, aerosols, perfumes, chemicals, medicines, food products, oversized cargo and other restricted or regulated goods may require additional handling or may not qualify for the express service. Contact us before shipping.";
+
+const faqs = [
+  {
+    q: "Does Kisima offer next-day shipping from the UK to Nairobi?",
+    a: "Yes. Kisima offers a next-day UK-to-Nairobi express air freight service for eligible shipments. Availability depends on the current flight schedule, cargo type, receiving cut-off and applicable clearance requirements. Contact us before dispatching to confirm the next available express movement.",
+  },
+  {
+    q: "Does next-day mean 24 hours from drop-off?",
+    a: "The timeline is measured from Kisima's confirmed express departure and arrival schedule. Cargo must reach our UK receiving point before the applicable cut-off. We confirm expected timing before accepting the shipment for express service.",
+  },
+  {
+    q: "What is the cut-off time?",
+    a: "Cut-off times depend on the scheduled departure. Contact Kisima before sending urgent cargo to confirm the current receiving deadline.",
+  },
+  {
+    q: "How much does next-day shipping cost?",
+    a: "Pricing depends on chargeable weight, dimensions, cargo type and any additional services required. Use the express calculator or send us your details for a confirmed quotation.",
+  },
+  {
+    q: "How is express air freight weight calculated?",
+    a: "Air freight is charged on chargeable weight — the higher of actual weight and volumetric weight. We confirm the applicable chargeable weight when preparing your quotation.",
+  },
+  {
+    q: "Can Kisima collect from a UK supplier?",
+    a: "Supplier pickup may be available depending on the collection location. Send us the supplier address and cargo details for confirmation.",
+  },
+  {
+    q: "Can I send an online order?",
+    a: "Eligible online purchases can be sent to our UK receiving point. Contact us before ordering if the item is urgent so the applicable cut-off and eligibility can be confirmed.",
+  },
+  {
+    q: "Does next-day shipping include customs clearance?",
+    a: "Kisima supports the applicable arrival and customs process. Clearance requirements vary by cargo type, and inspections, duties, taxes or additional documentation can affect timing.",
+  },
+  {
+    q: "Can you deliver to my address in Nairobi?",
+    a: "Door-to-door delivery may be available depending on the delivery area and shipment. Ask us to include delivery when requesting your express quotation.",
+  },
+  {
+    q: "What if my cargo misses the cut-off?",
+    a: "We'll advise the next available express or standard air freight option.",
+  },
+];
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "Service",
+  name: "Next-Day Express Air Freight UK to Nairobi",
+  serviceType: "Express air freight forwarding",
+  provider: { "@type": "Organization", name: site.name, url: site.productionUrl },
+  areaServed: [
+    { "@type": "Country", name: "United Kingdom" },
+    { "@type": "Country", name: "Kenya" },
+  ],
+  description,
+};
+
+const faqSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqs.map((f) => ({
+    "@type": "Question",
+    name: f.q,
+    acceptedAnswer: { "@type": "Answer", text: f.a },
+  })),
+};
+
+const calculatorUrl = `${toolRoutes.shippingCalculator.path}?route=import-uk-express-air&direction=import`;
+---
+
+<BaseLayout title={title} description={description} canonicalPath={canonicalPath} structuredData={[structuredData, faqSchema]}>
+
+  <!-- 1. HERO -->
+  <section class="relative overflow-hidden text-white min-h-[70vh] flex items-center">
+    <Image src={expressImg} alt="" class="absolute inset-0 w-full h-full object-cover" widths={[800, 1200, 1600]} sizes="100vw" format="webp" loading="eager" quality={75} aria-hidden="true" />
+    <div class="absolute inset-0 bg-gradient-to-r from-secondary/95 via-primary/85 to-primary/60" aria-hidden="true"></div>
+
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 w-full">
+      <div class="max-w-3xl">
+        <p class="text-sm font-semibold text-accent uppercase tracking-widest mb-4">
+          Kisima Express · UK → Nairobi
+        </p>
+        <h1 class="text-4xl md:text-5xl lg:text-6xl font-heading font-bold leading-[1.05] mb-6">
+          Express air freight from the UK to Nairobi
+        </h1>
+        <p class="text-lg md:text-xl text-white/85 leading-relaxed mb-8 max-w-2xl">
+          When your shipment cannot wait. Next-day UK-to-Nairobi air freight for eligible urgent cargo, with receiving through our UK network and support through arrival in Nairobi.
+        </p>
+
+        <div class="flex flex-col sm:flex-row gap-3">
+          <a href={calculatorUrl} class="inline-flex items-center justify-center rounded-md bg-accent text-accent-foreground hover:bg-accent-hover px-6 py-3.5 text-base font-semibold transition-colors">
+            Get a Next-Day Quote
+          </a>
+          <a href={waHero} target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center rounded-md border-2 border-white/70 text-white hover:bg-white hover:text-primary px-6 py-3.5 text-base font-semibold transition-colors">
+            WhatsApp Our Express Team
+          </a>
+        </div>
+
+        <p class="mt-6 text-sm text-white/75">
+          Urgent cargo · Priority air freight · Shipment updates · Nairobi collection or delivery
+        </p>
+        <p class="mt-3 text-xs text-white/60 max-w-xl">
+          Next-day service is subject to cargo eligibility, confirmed cut-off times, flight availability and customs requirements.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. TRUST BAR -->
+  <section class="py-10 bg-background border-b border-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <ul class="grid grid-cols-2 md:grid-cols-4 gap-6">
+        {trustBar.map((t) => (
+          <li class="text-center md:text-left">
+            <p class="font-heading font-semibold text-sm mb-1">{t.title}</p>
+            <p class="text-xs text-muted-foreground">{t.body}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- 3. QUICK EXPRESS QUOTE (preselected calculator) -->
+  <section class="py-16 md:py-24 bg-muted/40">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+      <p class="text-sm font-semibold text-accent uppercase tracking-widest mb-3">Express quote</p>
+      <h2 class="text-3xl md:text-4xl font-heading font-bold mb-4">How much will your next-day shipment cost?</h2>
+      <p class="text-lg text-muted-foreground mb-8 max-w-2xl mx-auto">
+        Enter your shipment details for a quick estimate. Route and express service are preselected.
+      </p>
+
+      <div class="rounded-xl border border-border bg-background p-6 text-left max-w-lg mx-auto space-y-4">
+        <div class="grid grid-cols-2 gap-3 text-sm">
+          <div>
+            <p class="text-xs text-muted-foreground mb-1">From</p>
+            <p class="font-medium">United Kingdom</p>
+          </div>
+          <div>
+            <p class="text-xs text-muted-foreground mb-1">To</p>
+            <p class="font-medium">Nairobi, Kenya</p>
+          </div>
+          <div class="col-span-2">
+            <p class="text-xs text-muted-foreground mb-1">Service</p>
+            <p class="font-medium">Next-Day Express Air Freight</p>
+          </div>
+        </div>
+        <a href={calculatorUrl} class="flex items-center justify-center w-full rounded-md bg-accent text-accent-foreground hover:bg-accent-hover px-6 py-3.5 text-base font-semibold transition-colors">
+          Calculate Express Estimate
+        </a>
+        <p class="text-xs text-muted-foreground text-center pt-2">
+          Final quotation confirmed after Kisima verifies cargo details, chargeable weight and service eligibility.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. HOW IT WORKS (4 steps) -->
+  <section class="py-16 md:py-24 bg-background">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-2xl mb-12">
+        <p class="text-sm font-semibold text-accent uppercase tracking-widest mb-3">How it works</p>
+        <h2 class="text-3xl md:text-4xl font-heading font-bold">UK to Nairobi in four simple steps</h2>
+      </div>
+      <ol class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {steps.map((s) => (
+          <li class="rounded-xl border border-border p-6 bg-background">
+            <span class="block font-heading font-bold text-3xl text-accent mb-3">{s.n}</span>
+            <h3 class="font-heading font-semibold mb-2">{s.title}</h3>
+            <p class="text-sm text-muted-foreground leading-relaxed">{s.body}</p>
+          </li>
+        ))}
+      </ol>
+      <div class="mt-10">
+        <a href={calculatorUrl} class="inline-flex items-center justify-center rounded-md bg-accent text-accent-foreground hover:bg-accent-hover px-6 py-3.5 text-base font-semibold transition-colors">
+          Start an Express Shipment
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. CUT-OFF SECTION -->
+  <section class="py-16 md:py-24 bg-secondary text-secondary-foreground">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+      <p class="text-sm font-semibold text-accent uppercase tracking-widest mb-3">Cut-off</p>
+      <h2 class="text-3xl md:text-4xl font-heading font-bold mb-4">Meet the cut-off. Catch the next flight.</h2>
+      <p class="text-lg text-secondary-foreground/85 mb-8 max-w-2xl mx-auto">
+        Next-day freight depends on when your cargo reaches us. For the best chance of moving on the next available express departure, your shipment must arrive at our UK receiving point before the confirmed cut-off.
+      </p>
+
+      <div class="rounded-xl border border-white/20 bg-white/5 p-6 mb-8 max-w-lg mx-auto">
+        <p class="text-sm text-accent font-medium mb-1">Express cargo cut-off</p>
+        <p class="text-white text-lg font-heading font-semibold mb-4">Contact us to confirm today's deadline</p>
+        <p class="text-sm text-accent font-medium mb-1">Expected Nairobi arrival</p>
+        <p class="text-white text-lg font-heading font-semibold">Confirmed per shipment</p>
+      </div>
+
+      <a href={waCutOff} target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center rounded-md bg-accent text-accent-foreground hover:bg-accent-hover px-6 py-3.5 text-base font-semibold transition-colors">
+        Confirm Today's Cut-Off
+      </a>
+    </div>
+  </section>
+
+  <!-- 6. WHAT CAN YOU SEND -->
+  <section class="py-16 md:py-24 bg-background">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-2xl mb-10">
+        <p class="text-sm font-semibold text-accent uppercase tracking-widest mb-3">Eligibility</p>
+        <h2 class="text-3xl md:text-4xl font-heading font-bold">What can you send with Kisima Express?</h2>
+      </div>
+
+      <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-8">
+        {whatsAllowed.map((item) => (
+          <li class="rounded-lg border border-border bg-background px-4 py-3 text-sm">{item}</li>
+        ))}
+      </ul>
+
+      <div class="rounded-lg border border-amber-300 bg-amber-50 p-5 mb-6">
+        <p class="text-sm text-amber-900 leading-relaxed">
+          <strong>Some items need extra checks:</strong> {restrictionNote}
+        </p>
+      </div>
+
+      <a href={waEligibility} target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center rounded-md border-2 border-border hover:bg-muted px-6 py-3.5 text-base font-semibold transition-colors">
+        Check My Cargo
+      </a>
+    </div>
+  </section>
+
+  <!-- 7. DELIVERY IN NAIROBI -->
+  <section class="py-16 md:py-24 bg-muted/40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-2xl mb-10">
+        <p class="text-sm font-semibold text-accent uppercase tracking-widest mb-3">Arrival</p>
+        <h2 class="text-3xl md:text-4xl font-heading font-bold">Arriving in Nairobi? Choose what happens next.</h2>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="rounded-xl border border-border bg-background p-6">
+          <h3 class="font-heading font-semibold text-lg mb-2">Collect in Nairobi</h3>
+          <p class="text-sm text-muted-foreground leading-relaxed">Collect your shipment from the designated Kisima location once you've been notified it's ready.</p>
+        </div>
+        <div class="rounded-xl border border-border bg-background p-6">
+          <h3 class="font-heading font-semibold text-lg mb-2">Door-to-door delivery</h3>
+          <p class="text-sm text-muted-foreground leading-relaxed">Where available, Kisima can arrange delivery to your home, office or business address.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. COMPARISON -->
+  <section class="py-16 md:py-24 bg-background">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-2xl mb-10">
+        <p class="text-sm font-semibold text-accent uppercase tracking-widest mb-3">Compare</p>
+        <h2 class="text-3xl md:text-4xl font-heading font-bold">Which UK shipping option is right for you?</h2>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="rounded-xl border-2 border-accent p-6 bg-background relative">
+          <span class="absolute -top-3 left-4 bg-accent text-accent-foreground text-xs font-semibold px-2 py-0.5 rounded">Fastest</span>
+          <h3 class="font-heading font-semibold text-xl mb-3 mt-1">Next-Day Express</h3>
+          <ul class="text-sm text-muted-foreground space-y-1 mb-4">
+            <li>• Urgent cargo</li>
+            <li>• Business-critical shipments</li>
+            <li>• Samples and replacement items</li>
+            <li>• Smaller eligible shipments</li>
+            <li>• When speed is the priority</li>
+          </ul>
+          <a href={calculatorUrl} class="text-sm font-medium text-primary hover:underline">Choose Express →</a>
+        </div>
+        <div class="rounded-xl border border-border p-6 bg-background">
+          <h3 class="font-heading font-semibold text-xl mb-3">Standard Air Freight</h3>
+          <ul class="text-sm text-muted-foreground space-y-1 mb-4">
+            <li>• Regular cargo</li>
+            <li>• Less time-sensitive shipments</li>
+            <li>• Consolidated orders</li>
+            <li>• Balancing speed and cost</li>
+          </ul>
+          <a href={coreRoutes.airFreight.path} class="text-sm font-medium text-primary hover:underline">View Standard Air →</a>
+        </div>
+        <div class="rounded-xl border border-border p-6 bg-background">
+          <h3 class="font-heading font-semibold text-xl mb-3">Sea Freight</h3>
+          <ul class="text-sm text-muted-foreground space-y-1 mb-4">
+            <li>• Heavy cargo</li>
+            <li>• Bulky goods</li>
+            <li>• Large commercial shipments</li>
+            <li>• Cost over speed</li>
+          </ul>
+          <a href={coreRoutes.seaFreight.path} class="text-sm font-medium text-primary hover:underline">View Sea Freight →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. UK RECEIVING POINT -->
+  <section class="py-16 md:py-24 bg-muted/40">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-2xl mb-8">
+        <p class="text-sm font-semibold text-accent uppercase tracking-widest mb-3">Where to send</p>
+        <h2 class="text-3xl md:text-4xl font-heading font-bold">Send your cargo to Kisima in the UK</h2>
+      </div>
+      <div class="rounded-xl border border-border bg-background p-6">
+        <p class="font-heading font-semibold text-lg mb-2">Kisima Cargo UK</p>
+        <address class="not-italic text-muted-foreground leading-relaxed mb-4">
+          Unit 7 Adler Industrial Estate<br />
+          Betam Road<br />
+          Hayes<br />
+          United Kingdom
+        </address>
+        <p class="text-sm text-muted-foreground">
+          Before dispatching urgent cargo, contact Kisima to confirm the current express cut-off and receiving instructions.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. FAQ -->
+  <section class="py-16 md:py-24 bg-background">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+      <p class="text-sm font-semibold text-accent uppercase tracking-widest mb-3">FAQ</p>
+      <h2 class="text-3xl md:text-4xl font-heading font-bold mb-10">Frequently asked questions</h2>
+      <div class="space-y-6">
+        {faqs.map((item) => (
+          <div class="border-b border-border pb-6">
+            <h3 class="font-heading font-semibold text-lg mb-2">{item.q}</h3>
+            <p class="text-muted-foreground leading-relaxed">{item.a}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 11. FINAL CTA -->
+  <section class="py-16 md:py-24 bg-gradient-to-br from-primary via-primary to-secondary text-white">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+      <h2 class="text-3xl md:text-4xl font-heading font-bold mb-4">Need it in Nairobi tomorrow? Start here.</h2>
+      <p class="text-lg text-white/85 mb-8">
+        Send us your cargo details before the next express cut-off and let our team confirm the fastest available UK-to-Nairobi shipping option.
+      </p>
+      <div class="flex flex-col sm:flex-row gap-3 justify-center">
+        <a href={calculatorUrl} class="inline-flex items-center justify-center rounded-md bg-accent text-accent-foreground hover:bg-accent-hover px-6 py-3.5 text-base font-semibold transition-colors">Get a Next-Day Quote</a>
+        <a href={waHero} target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center rounded-md border-2 border-white text-white hover:bg-white hover:text-primary px-6 py-3.5 text-base font-semibold transition-colors">WhatsApp Kisima</a>
+      </div>
+      <p class="mt-6 text-sm text-white/70">UK → Nairobi · Priority Air Freight · Express Support</p>
+    </div>
+  </section>
+
+  <!-- 12. SERVICE NOTICE -->
+  <section class="py-8 bg-background border-t border-border">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+      <p class="text-xs text-muted-foreground leading-relaxed">
+        Next-day service is subject to cargo acceptance, shipment cut-off times, flight schedules, cargo type, weight and dimensions, airline requirements, customs procedures and other operational factors. Kisima Cargo will confirm service availability and the expected delivery timeline before accepting an express shipment.
+      </p>
+    </div>
+  </section>
+
+</BaseLayout>

@@ -53,6 +53,8 @@ export interface RouteRate {
   effectiveFrom: string;
   effectiveTo: string;
   active: boolean;
+  /** Express priority service flag */
+  isExpress?: boolean;
 }
 
 /* ---------------------------------------------------------------------------
@@ -110,6 +112,23 @@ export const routeRates: Record<string, RouteRate> = {
     effectiveFrom: "",
     effectiveTo: "",
     active: false,
+  },
+  "import-uk-express-air": {
+    id: "import-uk-express-air",
+    direction: "import",
+    counterpartSlug: "uk",
+    label: "UK → Kenya (Express Air)",
+    mode: "air",
+    currency: "EUR",
+    rate: 18,                    // TODO: VERIFY with Operations
+    minimumCharge: 0,            // TODO: VERIFY
+    handlingFee: 0,              // TODO: VERIFY
+    volumetricDivisor: 5000,     // TODO: VERIFY
+    transit: { minDays: 1, maxDays: 2, display: "Next-day (subject to cut-off)" },
+    effectiveFrom: "",
+    effectiveTo: "",
+    active: false,
+    isExpress: true,
   },
   "import-uk-sea": {
     id: "import-uk-sea",

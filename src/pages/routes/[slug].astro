@@ -25,7 +25,7 @@
 import { getCollection } from "astro:content";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { site, whatsappLink } from "@/config/site";
-import { coreRoutes, toolRoutes, helpRoutes, helpLanding } from "@/config/routes";
+import { coreRoutes, toolRoutes, helpRoutes, helpLanding, expressRoute } from "@/config/routes";
 
 interface Props {
   entry: import("astro:content").CollectionEntry<"routes">;
@@ -126,6 +126,19 @@ const howItWorks = [
       <li class="text-foreground font-medium">{data.origin} to Kenya</li>
     </ol>
   </nav>
+
+  {/* Express upsell banner — UK only */}
+  {entry.id === "uk" && (
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+      <a href={expressRoute.path} class="flex items-center justify-between gap-4 rounded-lg border border-accent/40 bg-accent/10 hover:bg-accent/20 px-5 py-3 transition-colors group">
+        <div class="flex items-center gap-3">
+          <span class="w-2 h-2 rounded-full bg-accent animate-pulse"></span>
+          <span class="text-sm font-medium text-foreground">Need it faster? See our next-day Express UK → Nairobi service</span>
+        </div>
+        <span class="text-accent font-semibold text-sm group-hover:translate-x-1 transition-transform">→</span>
+      </a>
+    </div>
+  )}
 
   <!-- ============ 1. Hero ============ -->
   <section class="bg-gradient-to-br from-primary via-primary to-secondary text-white">
