@@ -1,0 +1,646 @@
+/**
+ * src/components/react/Calculator.tsx
+ * Shipping calculator — React island. Bidirectional (import / export).
+ */
+
+import { useEffect, useMemo, useState } from "react";
+import {
+  activeRoutesByDirection,
+  validatePackage,
+  additionalServices,
+  type RouteRate,
+  type ShippingMode,
+  type Direction,
+  type CargoType,
+  type EstimateResult,
+  type AdditionalServiceId,
+} from "@/config/calculator";
+import { whatsappLink } from "@/config/site";
+import { trackEvent, storeCalculatorRef } from "@/lib/analytics";
+
+interface PackageEntry {
+  id: string;
+  weightKg: number;
+  lengthCm: number;
+  widthCm: number;
+  heightCm: number;
+  quantity: number;
+}
+
+function readRouteParam(): { routeId: string; direction: Direction | null } | null {
+  if (typeof window === "undefined") return null;
+  const params = new URLSearchParams(window.location.search);
+  const routeId = params.get("route");
+  if (!routeId) return null;
+  const dirParam = params.get("direction");
+  const direction =
+    dirParam === "import" || dirParam === "export" ? (dirParam as Direction) : null;
+  return { routeId, direction };
+}
+
+function safeId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `pkg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+const modeLabel: Record<ShippingMode, string> = {
+  air: "Air Freight",
+  sea: "Sea Freight",
+};
+
+export default function Calculator() {
+  // 1. Initialize with standard defaults to avoid hydration mismatch
+  const [direction, setDirection] = useState<Direction>("import");
+  const [selectedRouteId, setSelectedRouteId] = useState<string>("");
+  const [packages, setPackages] = useState<PackageEntry[]>([]);
+  const [estimate, setEstimate] = useState<EstimateResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [services, setServices] = useState<Set<AdditionalServiceId>>(new Set());
+  const [phoneCount, setPhoneCount] = useState<number>(0);
+  const [cargoType, setCargoType] = useState<CargoType>("normal");
+  const [totalCbmOverride, setTotalCbmOverride] = useState<string>("");
+  const [isCalculating, setIsCalculating] = useState<boolean>(false);
+
+  // 2. Read URL params AFTER hydration safely
+  useEffect(() => {
+    const params = readRouteParam();
+    if (params) {
+      if (params.direction) setDirection(params.direction);
+      if (params.routeId) setSelectedRouteId(params.routeId);
+    }
+  }, []);
+
+  const routes = useMemo(() => activeRoutesByDirection(direction), [direction]);
+
+  const route: RouteRate | undefined = useMemo(() => {
+    const match = routes.find((r) => r.id === selectedRouteId);
+    return match ?? routes[0];
+  }, [routes, selectedRouteId]);
+
+  function switchDirection(next: Direction) {
+    if (next === direction) return;
+    setDirection(next);
+    setSelectedRouteId("");
+    setPackages([]);
+    setEstimate(null);
+    setError(null);
+  }
+
+  function handleAddPackage(form: HTMLFormElement) {
+    setError(null);
+    const data = new FormData(form);
+    const parsed = {
+      weightKg: Number(data.get("weightKg") ?? 0),
+      lengthCm: Number(data.get("lengthCm") ?? 0),
+      widthCm: Number(data.get("widthCm") ?? 0),
+      heightCm: Number(data.get("heightCm") ?? 0),
+      quantity: Number(data.get("quantity") ?? 1),
+    };
+
+    const validationError = validatePackage(parsed);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
+    setPackages((prev) => [...prev, { id: safeId(), ...parsed }]);
+    form.reset();
+
+    if (packages.length === 0 && route) {
+      trackEvent("calculator_start", { route: route.id, direction });
+    }
+  }
+
+  function handleRemovePackage(id: string) {
+    setPackages((prev) => prev.filter((p) => p.id !== id));
+    setEstimate(null);
+  }
+
+  async function handleCalculate() {
+    setError(null);
+    if (!route) {
+      setError("Please select a valid route first.");
+      return;
+    }
+    if (packages.length === 0 && !totalCbmOverride) {
+      setError("Add at least one package or enter total CBM.");
+      return;
+    }
+
+    const payload = {
+      routeId: route.id,
+      packages,
+      phoneCount: route.requiresPhoneCount ? phoneCount : 0,
+      cargoType: route.requiresCargoType ? cargoType : undefined,
+      totalCbmOverride: totalCbmOverride ? Number(totalCbmOverride) : undefined,
+    };
+
+    setIsCalculating(true);
+    try {
+      const res = await fetch("/api/calculate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error ?? "Could not calculate estimate. Please try again.");
+      }
+
+      const result = (await res.json()) as EstimateResult;
+      setEstimate(result);
+      storeCalculatorRef(result.reference);
+
+      trackEvent("calculator_complete", {
+        route: route.id,
+        direction,
+        mode: route.mode,
+        chargeable_qty: Number(result.chargeableQty.toFixed(2)),
+        total: Number(result.total.toFixed(2)),
+        currency: result.currency,
+      });
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : "Could not calculate estimate.";
+      setError(message);
+      setEstimate(null);
+    } finally {
+      setIsCalculating(false);
+    }
+  }
+
+  function toggleService(id: AdditionalServiceId) {
+    setServices((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  if (routes.length === 0) {
+    return (
+      <div className="rounded-xl border border-border bg-background p-6 md:p-8 space-y-6">
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => switchDirection("import")}
+            className={
+              "rounded-full border px-4 py-1.5 text-sm font-medium transition-colors " +
+              (direction === "import"
+                ? "border-accent bg-accent/10 text-accent"
+                : "border-border text-muted-foreground hover:border-accent hover:text-accent")
+            }
+          >
+            Import to Kenya
+          </button>
+          <button
+            type="button"
+            onClick={() => switchDirection("export")}
+            className={
+              "rounded-full border px-4 py-1.5 text-sm font-medium transition-colors " +
+              (direction === "export"
+                ? "border-accent bg-accent/10 text-accent"
+                : "border-border text-muted-foreground hover:border-accent hover:text-accent")
+            }
+          >
+            Export from Kenya
+          </button>
+        </div>
+        <div>
+          <h2 className="text-xl font-heading font-semibold mb-3">Custom quotation required</h2>
+          <p className="text-muted-foreground mb-4">
+            This route requires a custom quote. Please request a quote or contact us on WhatsApp.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <a
+              href="/request-quote"
+              className="inline-flex items-center justify-center rounded-md bg-accent text-accent-foreground hover:bg-accent-hover px-5 py-2.5 text-sm font-semibold transition-colors"
+            >
+              Request a quote
+            </a>
+            <a
+              href={whatsappLink("Hello Kisima Cargo. I would like a shipping quote.")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center rounded-md border border-border px-5 py-2.5 text-sm font-medium hover:bg-muted transition-colors"
+            >
+              WhatsApp us
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const whatsappMessage = estimate && route
+    ? `Hello Kisima Cargo, I would like to confirm my shipping estimate. Origin: ${
+        route.direction === "import" ? route.counterpartSlug : "Kenya"
+      }. Destination: ${
+        route.direction === "import" ? "Kenya" : route.counterpartSlug
+      }. Method: ${modeLabel[route.mode]}. Weight: ${estimate.chargeableQty.toFixed(
+        2
+      )} ${estimate.chargeableBasis}. Estimated cost: ${formatMoney(
+        estimate.total,
+        estimate.currency
+      )}. Please assist with my final quotation.`
+    : "";
+
+  return (
+    <div className="rounded-xl border border-border bg-background p-6 md:p-8 space-y-8">
+      <section>
+        <h2 className="text-lg font-heading font-semibold mb-3">Step 1 · Direction</h2>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => switchDirection("import")}
+            className={
+              "rounded-full border px-4 py-1.5 text-sm font-medium transition-colors " +
+              (direction === "import"
+                ? "border-accent bg-accent/10 text-accent"
+                : "border-border text-muted-foreground hover:border-accent hover:text-accent")
+            }
+            aria-pressed={direction === "import"}
+          >
+            Import to Kenya
+          </button>
+          <button
+            type="button"
+            onClick={() => switchDirection("export")}
+            className={
+              "rounded-full border px-4 py-1.5 text-sm font-medium transition-colors " +
+              (direction === "export"
+                ? "border-accent bg-accent/10 text-accent"
+                : "border-border text-muted-foreground hover:border-accent hover:text-accent")
+            }
+            aria-pressed={direction === "export"}
+          >
+            Export from Kenya
+          </button>
+        </div>
+      </section>
+
+      <section>
+        <h2 className="text-lg font-heading font-semibold mb-3">Step 2 · Route & method</h2>
+        <label className="block">
+          <span className="text-sm font-medium mb-1.5 block">
+            {direction === "import" ? "Shipping from" : "Shipping to"}
+          </span>
+          <select
+            value={route?.id ?? ""}
+            onChange={(e) => {
+              setSelectedRouteId(e.target.value);
+              setEstimate(null);
+            }}
+            className="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm"
+          >
+            {routes.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="text-xs text-muted-foreground mt-2">
+          {direction === "import" ? "Destination: Kenya" : "Origin: Kenya"}
+        </p>
+      </section>
+
+      {route?.requiresCargoType && (
+        <section>
+          <h2 className="text-lg font-heading font-semibold mb-3">Step 3 · Cargo classification</h2>
+          <div className="flex flex-wrap gap-2">
+            {(["normal", "dgr", "unsure"] as CargoType[]).map((ct) => (
+              <button
+                key={ct}
+                type="button"
+                onClick={() => setCargoType(ct)}
+                className={
+                  "rounded-full border px-4 py-1.5 text-sm font-medium transition-colors " +
+                  (cargoType === ct
+                    ? "border-accent bg-accent/10 text-accent"
+                    : "border-border text-muted-foreground hover:border-accent hover:text-accent")
+                }
+                aria-pressed={cargoType === ct}
+              >
+                {ct === "normal"
+                  ? "Normal goods"
+                  : ct === "dgr"
+                  ? "DGR (dangerous/regulated)"
+                  : "Unsure"}
+              </button>
+            ))}
+          </div>
+          {cargoType === "dgr" && (
+            <p className="text-xs text-muted-foreground mt-2">
+              DGR cargo requires prior approval and documentation before a final quotation.
+            </p>
+          )}
+          {cargoType === "unsure" && (
+            <p className="text-xs text-muted-foreground mt-2">
+              We'll route you to a confirmed quotation so our team can classify your cargo.
+            </p>
+          )}
+        </section>
+      )}
+
+      <section>
+        <h2 className="text-lg font-heading font-semibold mb-3">
+          Step {route?.requiresCargoType ? "4" : "3"} · Add cargo
+        </h2>
+
+        {route?.mode === "sea" && (
+          <label className="block mb-4">
+            <span className="text-xs font-medium mb-1 block">
+              Total CBM (optional — overrides package dimensions)
+            </span>
+            <input
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={totalCbmOverride}
+              onChange={(e) => setTotalCbmOverride(e.target.value)}
+              placeholder="e.g. 2.5"
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            />
+          </label>
+        )}
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            handleAddPackage(e.currentTarget);
+          }}
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
+          noValidate
+        >
+          <label className="block">
+            <span className="text-xs font-medium mb-1 block">Weight (kg)</span>
+            <input
+              name="weightKg"
+              type="number"
+              min="0.1"
+              step="0.1"
+              required
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            />
+          </label>
+          <label className="block">
+            <span className="text-xs font-medium mb-1 block">Length (cm)</span>
+            <input
+              name="lengthCm"
+              type="number"
+              min="1"
+              step="0.1"
+              required
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            />
+          </label>
+          <label className="block">
+            <span className="text-xs font-medium mb-1 block">Width (cm)</span>
+            <input
+              name="widthCm"
+              type="number"
+              min="1"
+              step="0.1"
+              required
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            />
+          </label>
+          <label className="block">
+            <span className="text-xs font-medium mb-1 block">Height (cm)</span>
+            <input
+              name="heightCm"
+              type="number"
+              min="1"
+              step="0.1"
+              required
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            />
+          </label>
+          <label className="block">
+            <span className="text-xs font-medium mb-1 block">Quantity</span>
+            <input
+              name="quantity"
+              type="number"
+              min="1"
+              step="1"
+              defaultValue={1}
+              required
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            />
+          </label>
+          <div className="flex items-end">
+            <button
+              type="submit"
+              className="w-full rounded-md bg-primary text-primary-foreground hover:bg-primary-hover px-4 py-2 text-sm font-semibold transition-colors"
+            >
+              Add package
+            </button>
+          </div>
+        </form>
+
+        {packages.length > 0 && (
+          <ul className="mt-4 space-y-2">
+            {packages.map((pkg, i) => (
+              <li
+                key={pkg.id}
+                className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/30 px-4 py-2.5 text-sm"
+              >
+                <span>
+                  <strong>Package {i + 1}:</strong> {pkg.weightKg}kg ·{" "}
+                  {pkg.lengthCm}×{pkg.widthCm}×{pkg.heightCm}cm · ×{pkg.quantity}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleRemovePackage(pkg.id)}
+                  className="text-xs text-muted-foreground hover:text-destructive transition-colors"
+                >
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {route?.requiresPhoneCount && (
+        <section>
+          <h2 className="text-lg font-heading font-semibold mb-3">
+            Step {route?.requiresCargoType ? "5" : "4"} · Phone count
+          </h2>
+          <label className="block">
+            <span className="text-xs font-medium mb-1 block">Number of phones</span>
+            <input
+              type="number"
+              min="0"
+              step="1"
+              value={phoneCount}
+              onChange={(e) => setPhoneCount(Number(e.target.value))}
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            />
+          </label>
+          <p className="text-xs text-muted-foreground mt-2">
+            $20 per phone added to the air freight rate.
+          </p>
+        </section>
+      )}
+
+      <section>
+        <h2 className="text-lg font-heading font-semibold mb-3">
+          Step {route?.requiresCargoType || route?.requiresPhoneCount ? "5" : "4"} · Additional services
+        </h2>
+        <div className="flex flex-wrap gap-2">
+          {additionalServices.map((s) => {
+            const active = services.has(s.id);
+            return (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => toggleService(s.id)}
+                className={
+                  "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors " +
+                  (active
+                    ? "border-accent bg-accent/10 text-accent"
+                    : "border-border text-muted-foreground hover:border-accent hover:text-accent")
+                }
+                aria-pressed={active}
+              >
+                {s.label}
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-xs text-muted-foreground mt-2">Additional services are quoted separately.</p>
+      </section>
+
+      {error && (
+        <div
+          className="rounded-md border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+          role="alert"
+        >
+          {error}
+        </div>
+      )}
+
+      <section>
+        <button
+          type="button"
+          onClick={handleCalculate}
+          disabled={isCalculating}
+          className="w-full rounded-md bg-accent text-accent-foreground hover:bg-accent-hover disabled:opacity-60 disabled:cursor-not-allowed px-6 py-3 text-base font-semibold transition-colors"
+        >
+          {isCalculating ? "Calculating…" : "Calculate estimate"}
+        </button>
+      </section>
+
+      {estimate && (
+        <section className="rounded-lg border border-border bg-muted/30 p-6 space-y-4">
+          <div>
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">
+              Estimated cost
+            </p>
+            <p className="text-3xl font-heading font-bold">
+              {formatMoney(estimate.total, estimate.currency)}
+            </p>
+            {estimate.kesEquivalent && (
+              <p className="text-sm text-muted-foreground mt-1">
+                ≈ {formatMoney(estimate.kesEquivalent, "KES")} at {estimate.kesRate} KES/
+                {estimate.currency} (rate as of {estimate.kesRateDate})
+              </p>
+            )}
+            <p className="text-sm text-muted-foreground mt-1">
+              Based on {estimate.chargeableQty.toFixed(2)} {estimate.chargeableBasis} ·{" "}
+              {estimate.transitDisplay}
+            </p>
+            {estimate.minimumApplied && (
+              <p className="text-xs text-muted-foreground mt-1">Minimum charge applied.</p>
+            )}
+          </div>
+
+          <div className="border-t border-border pt-3 space-y-1 text-sm">
+            <div className="flex justify-between">
+              <span>Chargeable {estimate.chargeableBasis}</span>
+              <span>{estimate.chargeableQty.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Rate per {estimate.chargeableBasis}</span>
+              <span>{formatMoney(estimate.ratePerUnit, estimate.currency)}</span>
+            </div>
+            {estimate.cargoType === "dgr" && (
+              <div className="flex justify-between text-amber-600">
+                <span>DGR rate applied</span>
+                <span>
+                  {formatMoney(estimate.ratePerUnit, estimate.currency)}/{estimate.chargeableBasis}
+                </span>
+              </div>
+            )}
+            <div className="flex justify-between">
+              <span>Freight subtotal</span>
+              <span>{formatMoney(estimate.freight, estimate.currency)}</span>
+            </div>
+            {estimate.handling > 0 && (
+              <div className="flex justify-between">
+                <span>Handling fee</span>
+                <span>{formatMoney(estimate.handling, estimate.currency)}</span>
+              </div>
+            )}
+            {estimate.phoneFee > 0 && (
+              <div className="flex justify-between">
+                <span>
+                  Phone fee ({estimate.phoneCount} × {formatMoney(20, estimate.currency)})
+                </span>
+                <span>{formatMoney(estimate.phoneFee, estimate.currency)}</span>
+              </div>
+            )}
+            <div className="flex justify-between font-semibold border-t border-border pt-2 mt-2">
+              <span>Estimated total</span>
+              <span>{formatMoney(estimate.total, estimate.currency)}</span>
+            </div>
+          </div>
+
+          <div className="text-xs text-muted-foreground border-t border-border pt-3">
+            <p>{estimate.disclaimer}</p>
+            <p className="mt-2">
+              Reference: <code className="font-mono">{estimate.reference}</code>
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-3">
+            <a
+              href={whatsappLink(whatsappMessage)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackEvent("whatsapp_click", { source: "calculator" })}
+              className="flex-1 inline-flex items-center justify-center rounded-md bg-accent text-accent-foreground hover:bg-accent-hover px-5 py-2.5 text-sm font-semibold transition-colors"
+            >
+              Continue on WhatsApp
+            </a>
+            <a
+              href="/request-quote"
+              onClick={() => trackEvent("quote_request", { source: "calculator" })}
+              className="flex-1 inline-flex items-center justify-center rounded-md border border-border px-5 py-2.5 text-sm font-medium hover:bg-muted transition-colors"
+            >
+              Request confirmed quote
+            </a>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function formatMoney(amount: number, currency: string): string {
+  try {
+    return new Intl.NumberFormat("en-KE", {
+      style: "currency",
+      currency,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  } catch {
+    return `${currency} ${amount.toFixed(2)}`;
+  }
+}

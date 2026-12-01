@@ -1,124 +1,262 @@
 ---
 /**
  * src/pages/tools/shipping-calculator.astro
- * ===========================================================================
- * Shipping calculator page.
- *
- * Mounts the Calculator React island. All page content other than the
- * calculator itself is static HTML for crawlability.
- *
- * Brief refs: Section 4 (calculator spec), Section 6 (metadata), Section 7
- *             (AEO/GEO content standards).
- * ===========================================================================
  */
-
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import Calculator from "@/components/react/Calculator.tsx";
 
 const title = "Shipping Cost Calculator Kenya | Kisima Cargo";
 const description = "Estimate shipping costs to Kenya by air or sea. Enter route, weight and dimensions for an instant estimate from Kisima Cargo.";
-
-const faqs = [
-  {
-    q: "How is the estimate calculated?",
-    a: "For air freight, we compare actual weight to volumetric weight (length × width × height ÷ the route-specific divisor) and use whichever is higher. For sea freight, we use CBM (cubic metres). The estimate is the chargeable quantity multiplied by the current route rate, with a minimum charge applied where relevant.",
-  },
-  {
-    q: "Is this a confirmed quote?",
-    a: "No. This is an estimate based on the dimensions and weight you provide. A confirmed quote takes into account the exact cargo, documentation, current rates and any applicable duties.",
-  },
-  {
-    q: "Why do you need dimensions as well as weight?",
-    a: "For air freight, space is charged as well as weight. A large lightweight package can attract a higher charge than its actual scale weight suggests. Dimensions let us calculate volumetric weight correctly.",
-  },
-  {
-    q: "Do I need to enter my phone number?",
-    a: "No. You see the estimate first. If you want a confirmed quote afterwards, we'll ask for contact details at that stage.",
-  },
-];
-
-const structuredData = {
-  "@context": "https://schema.org",
-  "@type": "WebApplication",
-  name: "Kisima Cargo Shipping Calculator",
-  applicationCategory: "BusinessApplication",
-  operatingSystem: "Any",
-  description,
-  offers: {
-    "@type": "Offer",
-    price: "0",
-    priceCurrency: "KES",
-  },
-};
-
-const faqSchema = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  mainEntity: faqs.map((f) => ({
-    "@type": "Question",
-    name: f.q,
-    acceptedAnswer: {
-      "@type": "Answer",
-      text: f.a,
-    },
-  })),
-};
 ---
 
 <BaseLayout
   title={title}
   description={description}
   canonicalPath="/tools/shipping-calculator"
-  structuredData={[structuredData, faqSchema]}
 >
   <section class="py-12 md:py-16 bg-background">
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-
+      
       <header class="mb-10">
-        <p class="text-sm font-medium text-accent uppercase tracking-wide mb-2">
-          Tools
-        </p>
-        <h1 class="text-3xl md:text-4xl font-heading font-bold mb-4">
-          Shipping cost calculator
-        </h1>
+        <p class="text-sm font-medium text-accent uppercase tracking-wide mb-2">Tools</p>
+        <h1 class="text-3xl md:text-4xl font-heading font-bold mb-4">Shipping cost calculator</h1>
         <p class="text-lg text-muted-foreground max-w-2xl">
-          Get a quick estimate for importing to Kenya or exporting from Kenya by air or sea. No sign-up required — you'll see the estimate before we ask for anything.
+          Get a quick estimate for importing to Kenya or exporting from Kenya by air or sea.
         </p>
       </header>
 
-      <Calculator client:load />
+      <!-- CALCULATOR START -->
+      <div class="rounded-xl border border-border bg-background p-6 md:p-8 space-y-8">
+        
+        <!-- Step 1: Route -->
+        <section>
+          <h2 class="text-lg font-heading font-semibold mb-3">Step 1 · Route & method</h2>
+          <select id="routeSelect" class="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm">
+            <option value="uk-air">UK → Kenya (Air)</option>
+            <option value="uk-sea">UK → Kenya (Sea)</option>
+            <option value="uae-air">Dubai → Kenya (Air)</option>
+            <option value="uae-sea">Dubai → Kenya (Sea)</option>
+            <option value="china-air">China → Kenya (Air)</option>
+            <option value="china-sea">China → Kenya (Sea)</option>
+            <option value="usa-air">USA → Kenya (Air)</option>
+            <option value="sa-air">South Africa → Kenya (Air)</option>
+            <option value="india-air">India → Kenya (Air)</option>
+          </select>
+        </section>
 
-      <section class="mt-16">
-        <h2 class="text-2xl font-heading font-semibold mb-6">
-          How this calculator works
-        </h2>
+        <!-- Step 2: Cargo Type (China only) -->
+        <section id="cargoTypeSection" class="hidden">
+          <h2 class="text-lg font-heading font-semibold mb-3">Step 2 · Cargo classification</h2>
+          <select id="cargoType" class="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm">
+            <option value="normal">Normal goods ($14/kg)</option>
+            <option value="dgr">DGR - Dangerous/Regulated ($16/kg)</option>
+          </select>
+        </section>
 
-        <div class="space-y-6">
-          {faqs.map((item) => (
-            <div class="border-b border-border pb-6">
-              <h3 class="font-heading font-semibold text-lg mb-2">{item.q}</h3>
-              <p class="text-muted-foreground leading-relaxed">{item.a}</p>
+        <!-- Step 3: Package Input -->
+        <section>
+          <h2 class="text-lg font-heading font-semibold mb-3">Step 3 · Add cargo</h2>
+          
+          <div id="cbmOverrideSection" class="hidden mb-4">
+            <label class="block">
+              <span class="text-xs font-medium mb-1 block">Total CBM (optional — overrides dimensions)</span>
+              <input type="number" id="cbmOverride" min="0.01" step="0.01" placeholder="e.g. 2.5" class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+            </label>
+          </div>
+
+          <form id="packageForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <label class="block"><span class="text-xs font-medium mb-1 block">Weight (kg)</span>
+              <input name="weight" type="number" min="0.1" step="0.1" required class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+            </label>
+            <label class="block"><span class="text-xs font-medium mb-1 block">Length (cm)</span>
+              <input name="length" type="number" min="1" step="0.1" required class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+            </label>
+            <label class="block"><span class="text-xs font-medium mb-1 block">Width (cm)</span>
+              <input name="width" type="number" min="1" step="0.1" required class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+            </label>
+            <label class="block"><span class="text-xs font-medium mb-1 block">Height (cm)</span>
+              <input name="height" type="number" min="1" step="0.1" required class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+            </label>
+            <label class="block"><span class="text-xs font-medium mb-1 block">Quantity</span>
+              <input name="quantity" type="number" min="1" step="1" value="1" required class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+            </label>
+            <div class="flex items-end">
+              <button type="submit" class="w-full rounded-md bg-primary text-primary-foreground hover:bg-primary-hover px-4 py-2 text-sm font-semibold transition-colors">Add package</button>
             </div>
-          ))}
-        </div>
-      </section>
+          </form>
 
-      <section class="mt-12 rounded-lg border border-border bg-muted/30 p-6">
-        <h2 class="text-lg font-heading font-semibold mb-3">
-          Need a confirmed quote?
-        </h2>
-        <p class="text-sm text-muted-foreground mb-4">
-          A confirmed quote takes into account exact dimensions, documentation,
-          current rates and any applicable duties. Request one from our team.
-        </p>
-        <a
-          href="/request-quote"
-          class="inline-flex items-center justify-center rounded-md bg-accent text-accent-foreground hover:bg-accent-hover px-5 py-2.5 text-sm font-semibold transition-colors"
-        >
-          Request a quote
-        </a>
-      </section>
+          <ul id="packageList" class="mt-4 space-y-2"></ul>
+        </section>
+
+        <!-- Step 4: Phone Count (Dubai Air only) -->
+        <section id="phoneSection" class="hidden">
+          <h2 class="text-lg font-heading font-semibold mb-3">Step 4 · Phone count</h2>
+          <label class="block">
+            <span class="text-xs font-medium mb-1 block">Number of phones</span>
+            <input type="number" id="phoneCount" min="0" step="1" value="0" class="w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+          </label>
+          <p class="text-xs text-muted-foreground mt-2">$20 per phone added to the air freight rate.</p>
+        </section>
+
+        <section>
+          <button id="calculateBtn" class="w-full rounded-md bg-accent text-accent-foreground hover:bg-accent-hover px-6 py-3 text-base font-semibold transition-colors">Calculate estimate</button>
+        </section>
+
+        <!-- Results -->
+        <section id="results" class="hidden rounded-lg border border-border bg-muted/30 p-6 space-y-4">
+          <div>
+            <p class="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Estimated cost</p>
+            <p id="totalDisplay" class="text-3xl font-heading font-bold"></p>
+            <p id="transitDisplay" class="text-sm text-muted-foreground mt-1"></p>
+          </div>
+          <div id="breakdownDisplay" class="border-t border-border pt-3 space-y-1 text-sm"></div>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <a id="whatsappBtn" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex items-center justify-center rounded-md bg-accent text-accent-foreground hover:bg-accent-hover px-5 py-2.5 text-sm font-semibold transition-colors">Continue on WhatsApp</a>
+            <a href="/request-quote" class="flex-1 inline-flex items-center justify-center rounded-md border border-border px-5 py-2.5 text-sm font-medium hover:bg-muted transition-colors">Request confirmed quote</a>
+          </div>
+        </section>
+
+      </div>
+      <!-- CALCULATOR END -->
 
     </div>
   </section>
 </BaseLayout>
+
+<script>
+  // 1. ALL RATES FROM THE BRIEF
+  const rates = {
+    'uk-air': { currency: 'GBP', rate: 7.50, handling: 25, mode: 'air', transit: '3–4 working days' },
+    'uk-sea': { currency: 'GBP', rate: 2.70, handling: 15, mode: 'sea', transit: '30–45 working days' },
+    'uae-air': { currency: 'USD', rate: 10, handling: 0, phone: 20, mode: 'air', transit: '4–5 working days' },
+    'uae-sea': { currency: 'KES', rate: 85000, handling: 0, mode: 'sea', transit: '40 working days' },
+    'china-air': { currency: 'USD', rate: 14, dgrRate: 16, handling: 0, mode: 'air', transit: '7–10 working days' },
+    'china-sea': { currency: 'KES', rate: 69000, handling: 0, mode: 'sea', transit: '45 working days' },
+    'usa-air': { currency: 'USD', rate: 19, handling: 0, mode: 'air', transit: '7 working days' },
+    'sa-air': { currency: 'USD', rate: 10, handling: 0, mode: 'air', transit: '5 working days' },
+    'india-air': { currency: 'USD', rate: 10, handling: 0, mode: 'air', transit: '7 working days' }
+  };
+
+  let packages = [];
+  let pkgId = 0;
+
+  const routeSelect = document.getElementById('routeSelect');
+  const cargoTypeSection = document.getElementById('cargoTypeSection');
+  const phoneSection = document.getElementById('phoneSection');
+  const cbmOverrideSection = document.getElementById('cbmOverrideSection');
+  const packageForm = document.getElementById('packageForm');
+  const packageList = document.getElementById('packageList');
+
+  // Update UI based on route selection
+  routeSelect.addEventListener('change', (e) => {
+    const route = rates[e.target.value];
+    
+    // Toggle sections
+    cargoTypeSection.classList.toggle('hidden', e.target.value !== 'china-air');
+    phoneSection.classList.toggle('hidden', e.target.value !== 'uae-air');
+    cbmOverrideSection.classList.toggle('hidden', route.mode !== 'sea');
+    
+    // Clear stale data
+    packages = [];
+    renderPackages();
+    document.getElementById('results').classList.add('hidden');
+  });
+
+  // Handle adding a package
+  packageForm.addEventListener('submit', (e) => {
+    e.preventDefault(); // THIS stops the page reload!
+    const formData = new FormData(e.target);
+    
+    packages.push({
+      id: ++pkgId,
+      weight: Number(formData.get('weight')),
+      length: Number(formData.get('length')),
+      width: Number(formData.get('width')),
+      height: Number(formData.get('height')),
+      quantity: Number(formData.get('quantity'))
+    });
+
+    renderPackages();
+    e.target.reset();
+  });
+
+  function renderPackages() {
+    packageList.innerHTML = packages.map((p, i) => `
+      <li class="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/30 px-4 py-2.5 text-sm">
+        <span><strong>Package ${i + 1}:</strong> ${p.weight}kg · ${p.length}×${p.width}×${p.height}cm · ×${p.quantity}</span>
+        <button type="button" onclick="removePackage(${p.id})" class="text-xs text-muted-foreground hover:text-destructive transition-colors">Remove</button>
+      </li>
+    `).join('');
+  }
+
+  window.removePackage = (id) => {
+    packages = packages.filter(p => p.id !== id);
+    renderPackages();
+    document.getElementById('results').classList.add('hidden');
+  };
+
+  // Handle Calculate
+  document.getElementById('calculateBtn').addEventListener('click', () => {
+    const routeId = routeSelect.value;
+    const route = rates[routeId];
+    const cargoType = document.getElementById('cargoType').value;
+    const phoneCount = Number(document.getElementById('phoneCount').value) || 0;
+    const cbmOverride = parseFloat(document.getElementById('cbmOverride').value);
+
+    if (packages.length === 0 && !cbmOverride) {
+      alert('Please add at least one package or enter a total CBM.');
+      return;
+    }
+
+    let chargeableQty = 0;
+    let cbmTotal = 0;
+
+    // Math Logic
+    packages.forEach(p => {
+      const cbm = (p.length * p.width * p.height * p.quantity) / 1000000;
+      cbmTotal += cbm;
+      
+      if (route.mode === 'air') {
+        const volWeight = (p.length * p.width * p.height * p.quantity) / 6000;
+        chargeableQty += Math.max(p.weight * p.quantity, volWeight);
+      }
+    });
+
+    if (route.mode === 'sea') {
+      chargeableQty = cbmOverride || cbmTotal;
+    }
+
+    let activeRate = route.rate;
+    if (routeId === 'china-air' && cargoType === 'dgr') {
+      activeRate = route.dgrRate;
+    }
+
+    const freight = chargeableQty * activeRate;
+    const handling = route.handling;
+    const phoneFee = routeId === 'uae-air' ? phoneCount * route.phone : 0;
+    const total = freight + handling + phoneFee;
+
+    // Format currency
+    const fmt = (num) => new Intl.NumberFormat('en-KE', { style: 'currency', currency: route.currency }).format(num);
+
+    // Update UI
+    document.getElementById('totalDisplay').textContent = fmt(total);
+    document.getElementById('transitDisplay').textContent = `Based on ${chargeableQty.toFixed(2)} ${route.mode === 'air' ? 'kg' : 'CBM'} · ${route.transit}`;
+    
+    let breakdown = `
+      <div class="flex justify-between"><span>Chargeable ${route.mode === 'air' ? 'kg' : 'CBM'}</span><span>${chargeableQty.toFixed(2)}</span></div>
+      <div class="flex justify-between"><span>Rate per ${route.mode === 'air' ? 'kg' : 'CBM'}</span><span>${fmt(activeRate)}</span></div>
+      <div class="flex justify-between"><span>Freight subtotal</span><span>${fmt(freight)}</span></div>
+    `;
+    if (handling > 0) breakdown += `<div class="flex justify-between"><span>Handling fee</span><span>${fmt(handling)}</span></div>`;
+    if (phoneFee > 0) breakdown += `<div class="flex justify-between"><span>Phone fee (${phoneCount} × ${fmt(route.phone)})</span><span>${fmt(phoneFee)}</span></div>`;
+    
+    breakdown += `<div class="flex justify-between font-semibold border-t border-border pt-2 mt-2"><span>Estimated total</span><span>${fmt(total)}</span></div>`;
+    document.getElementById('breakdownDisplay').innerHTML = breakdown;
+
+    // WhatsApp Link
+    const waMessage = `Hello Kisima Cargo, I would like to confirm my shipping estimate. Method: ${route.mode.toUpperCase()} freight. Weight/Volume: ${chargeableQty.toFixed(2)} ${route.mode === 'air' ? 'kg' : 'CBM'}. Estimated cost: ${fmt(total)}. Please assist with my final quotation.`;
+    document.getElementById('whatsappBtn').href = `https://wa.me/254795554137?text=${encodeURIComponent(waMessage)}`;
+
+    document.getElementById('results').classList.remove('hidden');
+  });
+</script>

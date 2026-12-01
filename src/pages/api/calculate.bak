@@ -1,0 +1,86 @@
+import type { APIRoute } from "astro";
+import { 
+  routeRates, 
+  calcEstimate, 
+  validatePackage, 
+  type CargoType, 
+  type PackageInput 
+} from "@/config/calculator";
+import { getFx } from "@/config/fx";
+
+export const POST: APIRoute = async ({ request }) => {
+  try {
+    // 1. Parse the incoming JSON body
+    const body = await request.json();
+    const { routeId, packages, phoneCount, cargoType, totalCbmOverride } = body;
+
+    // 2. Validate the Route
+    const route = routeRates[routeId];
+    if (!route || !route.active) {
+      return new Response(
+        JSON.stringify({ error: "Invalid or inactive route. Please select a valid route." }), 
+        { status: 400, headers: { "Content-Type": "application/json" } }
+      );
+    }
+
+    // 3. Validate Packages Array
+    if (!packages || !Array.isArray(packages)) {
+      return new Response(
+        JSON.stringify({ error: "Invalid package data provided." }), 
+        { status: 400, headers: { "Content-Type": "application/json" } }
+      );
+    }
+
+    // Allow empty packages IF a total CBM override is provided for Sea Freight
+    if (packages.length === 0 && !totalCbmOverride) {
+      return new Response(
+        JSON.stringify({ error: "Add at least one package or enter a total CBM." }), 
+        { status: 400, headers: { "Content-Type": "application/json" } }
+      );
+    }
+
+    // 4. Validate individual package data using Zod (from calculator.ts)
+    for (const pkg of packages) {
+      const validationError = validatePackage(pkg);
+      if (validationError) {
+        return new Response(
+          JSON.stringify({ error: validationError }), 
+          { status: 400, headers: { "Content-Type": "application/json" } }
+        );
+      }
+    }
+
+    // 5. Retrieve current FX rates
+    const fx = getFx(route.currency) ?? undefined;
+
+    // 6. Calculate the estimate
+    const result = calcEstimate(
+      route,
+      {
+        packages: packages as PackageInput[],
+        phoneCount: phoneCount || 0,
+        cargoType: (cargoType as CargoType) || "normal",
+        totalCbmOverride: totalCbmOverride ? Number(totalCbmOverride) : undefined,
+      },
+      fx
+    );
+
+    // 7. Return success response
+    return new Response(JSON.stringify(result), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+
+  } catch (error) {
+    // Catch-all for malformed JSON, math errors, or unexpected crashes
+    console.error("[Calculator API Error]:", error);
+    
+    return new Response(
+      JSON.stringify({ error: "An unexpected error occurred while calculating the estimate." }),
+      { status: 500, headers: { "Content-Type": "application/json" } }
+    );
+  }
+};
+
+// Tells Astro/Netlify to run this as a Serverless Function, not a static file
+export const prerender = false;

@@ -1,84 +1,77 @@
 {
-  "$ref": "#/definitions/exportRoutes",
-  "definitions": {
-    "exportRoutes": {
-      "type": "object",
-      "properties": {
-        "slug": {
-          "type": "string"
-        },
-        "destination": {
-          "type": "string"
-        },
-        "lede": {
-          "type": "string"
-        },
-        "whoFor": {
-          "type": "array",
-          "items": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "slug": {
+      "type": "string"
+    },
+    "destination": {
+      "type": "string"
+    },
+    "lede": {
+      "type": "string"
+    },
+    "whoFor": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "commonCargo": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "routeNotes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "faqs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string"
+          },
+          "a": {
             "type": "string"
           }
         },
-        "commonCargo": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "documents": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "routeNotes": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "faqs": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "q": {
-                "type": "string"
-              },
-              "a": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "q",
-              "a"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "lastReviewed": {
-          "type": "string"
-        },
-        "order": {
-          "type": "number",
-          "default": 99
-        },
-        "$schema": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "slug",
-        "destination",
-        "lede",
-        "whoFor",
-        "commonCargo",
-        "documents",
-        "routeNotes",
-        "faqs"
-      ],
-      "additionalProperties": false
+        "required": [
+          "q",
+          "a"
+        ]
+      }
+    },
+    "lastReviewed": {
+      "type": "string"
+    },
+    "order": {
+      "default": 99,
+      "type": "number"
+    },
+    "$schema": {
+      "type": "string"
     }
   },
-  "$schema": "http://json-schema.org/draft-07/schema#"
+  "required": [
+    "slug",
+    "destination",
+    "lede",
+    "whoFor",
+    "commonCargo",
+    "documents",
+    "routeNotes",
+    "faqs"
+  ]
 }

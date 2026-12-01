@@ -2,6 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
+/* your custom styles below */
+/* @import "tailwindcss"; */
+
 /* src/styles/global.css
  * ===========================================================================
  * Kisima Cargo — global stylesheet

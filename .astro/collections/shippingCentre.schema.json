@@ -1,91 +1,83 @@
 {
-  "$ref": "#/definitions/shippingCentre",
-  "definitions": {
-    "shippingCentre": {
-      "type": "object",
-      "properties": {
-        "category": {
-          "type": "string"
-        },
-        "label": {
-          "type": "string"
-        },
-        "title": {
-          "type": "string"
-        },
-        "description": {
-          "type": "string"
-        },
-        "sections": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "question": {
-                "type": "string"
-              },
-              "answer": {
-                "type": "string"
-              },
-              "explanation": {
-                "type": "string"
-              },
-              "bullets": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              }
-            },
-            "required": [
-              "question",
-              "answer"
-            ],
-            "additionalProperties": false
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "category": {
+      "type": "string"
+    },
+    "label": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "answer": {
+            "type": "string"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "bullets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
-        "lastReviewed": {
-          "type": "string"
-        },
-        "reviewer": {
-          "type": "string"
-        },
-        "sources": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "label": {
-                "type": "string"
-              },
-              "url": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "label",
-              "url"
-            ],
-            "additionalProperties": false
+        "required": [
+          "question",
+          "answer"
+        ]
+      }
+    },
+    "lastReviewed": {
+      "type": "string"
+    },
+    "reviewer": {
+      "type": "string"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
           }
         },
-        "order": {
-          "type": "number",
-          "default": 99
-        },
-        "$schema": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "category",
-        "label",
-        "title",
-        "description",
-        "sections"
-      ],
-      "additionalProperties": false
+        "required": [
+          "label",
+          "url"
+        ]
+      }
+    },
+    "order": {
+      "default": 99,
+      "type": "number"
+    },
+    "$schema": {
+      "type": "string"
     }
   },
-  "$schema": "http://json-schema.org/draft-07/schema#"
+  "required": [
+    "category",
+    "label",
+    "title",
+    "description",
+    "sections"
+  ]
 }

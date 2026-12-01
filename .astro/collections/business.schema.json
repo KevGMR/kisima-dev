@@ -1,66 +1,59 @@
 {
-  "$ref": "#/definitions/business",
-  "definitions": {
-    "business": {
-      "type": "object",
-      "properties": {
-        "label": {
-          "type": "string"
-        },
-        "lede": {
-          "type": "string"
-        },
-        "examples": {
-          "type": "array",
-          "items": {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "label": {
+      "type": "string"
+    },
+    "lede": {
+      "type": "string"
+    },
+    "examples": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "considerations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "faqs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string"
+          },
+          "a": {
             "type": "string"
           }
         },
-        "considerations": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "faqs": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "q": {
-                "type": "string"
-              },
-              "a": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "q",
-              "a"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "lastReviewed": {
-          "type": "string"
-        },
-        "order": {
-          "type": "number",
-          "default": 99
-        },
-        "$schema": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "label",
-        "lede",
-        "examples",
-        "considerations",
-        "faqs"
-      ],
-      "additionalProperties": false
+        "required": [
+          "q",
+          "a"
+        ]
+      }
+    },
+    "lastReviewed": {
+      "type": "string"
+    },
+    "order": {
+      "default": 99,
+      "type": "number"
+    },
+    "$schema": {
+      "type": "string"
     }
   },
-  "$schema": "http://json-schema.org/draft-07/schema#"
+  "required": [
+    "label",
+    "lede",
+    "examples",
+    "considerations",
+    "faqs"
+  ]
 }

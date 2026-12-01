@@ -3,25 +3,12 @@
  * ===========================================================================
  * Shipping calculator configuration and pure calculation logic.
  *
- * Supports two directions:
- *   - import: origin country → Kenya
- *   - export: Kenya → destination country
- *
  * ⚠️  CRITICAL — READ BEFORE EDITING RATES  ⚠️
  * ---------------------------------------------------------------------------
- * All rates, divisors, handling fees and transit windows below are
- * PLACEHOLDER VALUES. They are NOT verified operational data.
- *
- * The Change Brief (both revisions) says:
- *   - Do not migrate unverified prices, departure days or transit times.
- *   - Store route rates in an admin-editable database.
- *
- * Therefore:
- *   1. Treat every value marked `// TODO: VERIFY` as non-production.
- *   2. Before launch, replace this file with data fetched from an admin DB,
- *      or update values here with Operations-approved figures.
- *   3. Every route defaults to `active: false`. Nothing shows in the
- *      calculator until Operations flips a route to `active: true`.
+ * Volumetric divisor (6,000) is PROVISIONAL and must be confirmed by
+ * Operations before production pricing. All rates below are from the
+ * Kisima handwritten pricing sheet (16 Nov 2026) and should be re-verified
+ * before launch.
  * ===========================================================================
  */
 
@@ -33,53 +20,124 @@ import { z } from "zod";
 
 export type ShippingMode = "air" | "sea";
 export type Direction = "import" | "export";
+export type CargoType = "normal" | "dgr" | "unsure";
 
 export interface RouteRate {
   id: string;
-  /** Which direction this route serves. */
   direction: Direction;
-  /** Import: origin country slug. Export: destination country slug. */
   counterpartSlug: string;
-  /** Display label, e.g. "China → Kenya" or "Kenya → UK". */
   label: string;
   mode: ShippingMode;
   currency: string;
   rate: number;
   rateRestricted?: number;
   minimumCharge: number;
+  /** Handling fee applied ONCE per shipment. */
   handlingFee: number;
+  /** Per-phone fee (only Dubai air currently). */
+  phoneFee?: number;
+  /** Whether phone count field should be shown. */
+  requiresPhoneCount?: boolean;
+  /** Whether cargo classification (normal/dgr/unsure) should be shown. */
+  requiresCargoType?: boolean;
   volumetricDivisor: number;
   transit: { minDays: number; maxDays: number; display: string };
   effectiveFrom: string;
   effectiveTo: string;
   active: boolean;
-  /** Express priority service flag */
   isExpress?: boolean;
 }
 
 /* ---------------------------------------------------------------------------
- * Route rate table
+ * Route rate table (corrected from the Developer Brief)
  * ------------------------------------------------------------------------- */
 
 export const routeRates: Record<string, RouteRate> = {
   /* ===== IMPORTS INTO KENYA ===== */
 
+  "import-uk-air": {
+    id: "import-uk-air",
+    direction: "import",
+    counterpartSlug: "uk",
+    label: "UK → Kenya (Air)",
+    mode: "air",
+    currency: "GBP",
+    rate: 7.5,
+    minimumCharge: 0,
+    handlingFee: 25,
+    volumetricDivisor: 6000,
+    transit: { minDays: 3, maxDays: 4, display: "3–4 working days" },
+    effectiveFrom: "",
+    effectiveTo: "",
+    active: true,
+  },
+  "import-uk-sea": {
+    id: "import-uk-sea",
+    direction: "import",
+    counterpartSlug: "uk",
+    label: "UK → Kenya (Sea)",
+    mode: "sea",
+    currency: "GBP",
+    rate: 2.7, // per kg, not CBM — as per brief
+    minimumCharge: 0,
+    handlingFee: 15,
+    volumetricDivisor: 0,
+    transit: { minDays: 30, maxDays: 45, display: "30–45 working days" },
+    effectiveFrom: "",
+    effectiveTo: "",
+    active: true,
+  },
+  "import-uae-air": {
+    id: "import-uae-air",
+    direction: "import",
+    counterpartSlug: "uae",
+    label: "Dubai → Kenya (Air)",
+    mode: "air",
+    currency: "USD",
+    rate: 10,
+    minimumCharge: 0,
+    handlingFee: 0,
+    phoneFee: 20,
+    requiresPhoneCount: true,
+    volumetricDivisor: 6000,
+    transit: { minDays: 4, maxDays: 5, display: "4–5 working days" },
+    effectiveFrom: "",
+    effectiveTo: "",
+    active: true,
+  },
+  "import-uae-sea": {
+    id: "import-uae-sea",
+    direction: "import",
+    counterpartSlug: "uae",
+    label: "Dubai → Kenya (Sea)",
+    mode: "sea",
+    currency: "KES",
+    rate: 85000, // per CBM
+    minimumCharge: 0,
+    handlingFee: 0,
+    volumetricDivisor: 0,
+    transit: { minDays: 40, maxDays: 40, display: "40 working days" },
+    effectiveFrom: "",
+    effectiveTo: "",
+    active: true,
+  },
   "import-china-air": {
     id: "import-china-air",
     direction: "import",
     counterpartSlug: "china",
     label: "China → Kenya (Air)",
     mode: "air",
-    currency: "EUR",
-    rate: 10.5,
-    rateRestricted: 13,
+    currency: "USD",
+    rate: 14,
+    rateRestricted: 16, // DGR
     minimumCharge: 0,
     handlingFee: 0,
-    volumetricDivisor: 5000,
+    requiresCargoType: true,
+    volumetricDivisor: 6000,
     transit: { minDays: 7, maxDays: 10, display: "7–10 working days" },
     effectiveFrom: "",
     effectiveTo: "",
-    active: false,
+    active: true,
   },
   "import-china-sea": {
     id: "import-china-sea",
@@ -88,63 +146,14 @@ export const routeRates: Record<string, RouteRate> = {
     label: "China → Kenya (Sea)",
     mode: "sea",
     currency: "KES",
-    rate: 60000,
+    rate: 69000, // per CBM
     minimumCharge: 0,
     handlingFee: 0,
     volumetricDivisor: 0,
     transit: { minDays: 45, maxDays: 45, display: "45 working days" },
     effectiveFrom: "",
     effectiveTo: "",
-    active: false,
-  },
-  "import-uk-air": {
-    id: "import-uk-air",
-    direction: "import",
-    counterpartSlug: "uk",
-    label: "UK → Kenya (Air)",
-    mode: "air",
-    currency: "EUR",
-    rate: 6.5,
-    minimumCharge: 0,
-    handlingFee: 25,
-    volumetricDivisor: 5000,
-    transit: { minDays: 3, maxDays: 4, display: "3–4 working days" },
-    effectiveFrom: "",
-    effectiveTo: "",
-    active: false,
-  },
-  "import-uk-express-air": {
-    id: "import-uk-express-air",
-    direction: "import",
-    counterpartSlug: "uk",
-    label: "UK → Kenya (Express Air)",
-    mode: "air",
-    currency: "EUR",
-    rate: 18,                    // TODO: VERIFY with Operations
-    minimumCharge: 0,            // TODO: VERIFY
-    handlingFee: 0,              // TODO: VERIFY
-    volumetricDivisor: 5000,     // TODO: VERIFY
-    transit: { minDays: 1, maxDays: 2, display: "Next-day (subject to cut-off)" },
-    effectiveFrom: "",
-    effectiveTo: "",
-    active: false,
-    isExpress: true,
-  },
-  "import-uk-sea": {
-    id: "import-uk-sea",
-    direction: "import",
-    counterpartSlug: "uk",
-    label: "UK → Kenya (Sea)",
-    mode: "sea",
-    currency: "EUR",
-    rate: 2.5,
-    minimumCharge: 0,
-    handlingFee: 15,
-    volumetricDivisor: 0,
-    transit: { minDays: 30, maxDays: 45, display: "30–45 working days" },
-    effectiveFrom: "",
-    effectiveTo: "",
-    active: false,
+    active: true,
   },
   "import-usa-air": {
     id: "import-usa-air",
@@ -152,47 +161,15 @@ export const routeRates: Record<string, RouteRate> = {
     counterpartSlug: "usa",
     label: "USA → Kenya (Air)",
     mode: "air",
-    currency: "EUR",
-    rate: 15,
+    currency: "USD",
+    rate: 19,
     minimumCharge: 0,
     handlingFee: 0,
-    volumetricDivisor: 5000,
+    volumetricDivisor: 6000,
     transit: { minDays: 7, maxDays: 7, display: "7 working days" },
     effectiveFrom: "",
     effectiveTo: "",
-    active: false,
-  },
-  "import-uae-air": {
-    id: "import-uae-air",
-    direction: "import",
-    counterpartSlug: "uae",
-    label: "UAE → Kenya (Air)",
-    mode: "air",
-    currency: "EUR",
-    rate: 9,
-    minimumCharge: 0,
-    handlingFee: 0,
-    volumetricDivisor: 5000,
-    transit: { minDays: 4, maxDays: 5, display: "4–5 working days" },
-    effectiveFrom: "",
-    effectiveTo: "",
-    active: false,
-  },
-  "import-uae-sea": {
-    id: "import-uae-sea",
-    direction: "import",
-    counterpartSlug: "uae",
-    label: "UAE → Kenya (Sea)",
-    mode: "sea",
-    currency: "KES",
-    rate: 62000,
-    minimumCharge: 0,
-    handlingFee: 0,
-    volumetricDivisor: 0,
-    transit: { minDays: 40, maxDays: 40, display: "40 working days" },
-    effectiveFrom: "",
-    effectiveTo: "",
-    active: false,
+    active: true,
   },
   "import-south-africa-air": {
     id: "import-south-africa-air",
@@ -200,151 +177,70 @@ export const routeRates: Record<string, RouteRate> = {
     counterpartSlug: "south-africa",
     label: "South Africa → Kenya (Air)",
     mode: "air",
-    currency: "EUR",
-    rate: 8,
+    currency: "USD",
+    rate: 10,
     minimumCharge: 0,
-    handlingFee: 25,
-    volumetricDivisor: 5000,
+    handlingFee: 0,
+    volumetricDivisor: 6000,
     transit: { minDays: 3, maxDays: 4, display: "3–4 working days" },
     effectiveFrom: "",
     effectiveTo: "",
-    active: false,
+    active: true,
   },
-
-  /* ===== EXPORTS FROM KENYA ===== */
-
-  "export-uk-air": {
-    id: "export-uk-air",
-    direction: "export",
+  "import-india-air": {
+    id: "import-india-air",
+    direction: "import",
+    counterpartSlug: "india",
+    label: "India → Kenya (Air)",
+    mode: "air",
+    currency: "USD",
+    rate: 10,
+    minimumCharge: 0,
+    handlingFee: 0,
+    volumetricDivisor: 6000,
+    transit: { minDays: 4, maxDays: 6, display: "4–6 working days" },
+    effectiveFrom: "",
+    effectiveTo: "",
+    active: true,
+  },
+  "import-uk-express-air": {
+    id: "import-uk-express-air",
+    direction: "import",
     counterpartSlug: "uk",
-    label: "Kenya → UK (Air)",
+    label: "UK → Kenya (Next-Day Express)",
     mode: "air",
-    currency: "EUR",
-    rate: 6.5,
-    minimumCharge: 0,
-    handlingFee: 25,
-    volumetricDivisor: 5000,
-    transit: { minDays: 3, maxDays: 5, display: "3–5 working days" },
-    effectiveFrom: "",
-    effectiveTo: "",
-    active: false,
-  },
-  "export-uk-sea": {
-    id: "export-uk-sea",
-    direction: "export",
-    counterpartSlug: "uk",
-    label: "Kenya → UK (Sea)",
-    mode: "sea",
-    currency: "EUR",
-    rate: 2.5,
-    minimumCharge: 0,
-    handlingFee: 15,
-    volumetricDivisor: 0,
-    transit: { minDays: 30, maxDays: 45, display: "30–45 working days" },
-    effectiveFrom: "",
-    effectiveTo: "",
-    active: false,
-  },
-  "export-usa-air": {
-    id: "export-usa-air",
-    direction: "export",
-    counterpartSlug: "usa",
-    label: "Kenya → USA (Air)",
-    mode: "air",
-    currency: "EUR",
-    rate: 15,
+    currency: "GBP",
+    rate: 0, // unsupported until approved
     minimumCharge: 0,
     handlingFee: 0,
-    volumetricDivisor: 5000,
-    transit: { minDays: 5, maxDays: 8, display: "5–8 working days" },
+    volumetricDivisor: 6000,
+    transit: { minDays: 1, maxDays: 2, display: "Next-day (subject to cut-off)" },
     effectiveFrom: "",
     effectiveTo: "",
-    active: false,
-  },
-  "export-uae-air": {
-    id: "export-uae-air",
-    direction: "export",
-    counterpartSlug: "uae",
-    label: "Kenya → UAE (Air)",
-    mode: "air",
-    currency: "EUR",
-    rate: 9,
-    minimumCharge: 0,
-    handlingFee: 0,
-    volumetricDivisor: 5000,
-    transit: { minDays: 3, maxDays: 5, display: "3–5 working days" },
-    effectiveFrom: "",
-    effectiveTo: "",
-    active: false,
-  },
-  "export-europe-air": {
-    id: "export-europe-air",
-    direction: "export",
-    counterpartSlug: "europe",
-    label: "Kenya → Europe (Air)",
-    mode: "air",
-    currency: "EUR",
-    rate: 11,
-    minimumCharge: 0,
-    handlingFee: 0,
-    volumetricDivisor: 5000,
-    transit: { minDays: 4, maxDays: 7, display: "4–7 working days" },
-    effectiveFrom: "",
-    effectiveTo: "",
-    active: false,
-  },
-  "export-europe-sea": {
-    id: "export-europe-sea",
-    direction: "export",
-    counterpartSlug: "europe",
-    label: "Kenya → Europe (Sea)",
-    mode: "sea",
-    currency: "EUR",
-    rate: 3,
-    minimumCharge: 0,
-    handlingFee: 15,
-    volumetricDivisor: 0,
-    transit: { minDays: 28, maxDays: 42, display: "28–42 working days" },
-    effectiveFrom: "",
-    effectiveTo: "",
-    active: false,
-  },
-  "export-africa-air": {
-    id: "export-africa-air",
-    direction: "export",
-    counterpartSlug: "africa",
-    label: "Kenya → Africa (Air)",
-    mode: "air",
-    currency: "EUR",
-    rate: 5.5,
-    minimumCharge: 0,
-    handlingFee: 0,
-    volumetricDivisor: 5000,
-    transit: { minDays: 2, maxDays: 5, display: "2–5 working days" },
-    effectiveFrom: "",
-    effectiveTo: "",
-    active: false,
+    active: false, // hidden — routes to custom quote
+    isExpress: true,
   },
 };
 
-/** All active routes (either direction). */
+/* ---------------------------------------------------------------------------
+ * Helpers
+ * ------------------------------------------------------------------------- */
+
 export function activeRouteRates(): RouteRate[] {
   return Object.values(routeRates).filter((r) => r.active);
 }
 
-/** Active routes filtered by direction. */
 export function activeRoutesByDirection(direction: Direction): RouteRate[] {
   return Object.values(routeRates).filter((r) => r.active && r.direction === direction);
 }
 
-/** Lookup helper — returns undefined if inactive, unknown, or wrong direction. */
 export function getRouteRate(id: string): RouteRate | undefined {
   const r = routeRates[id];
   return r && r.active ? r : undefined;
 }
 
 /* ---------------------------------------------------------------------------
- * Calculation helpers (unchanged)
+ * Input types
  * ------------------------------------------------------------------------- */
 
 export interface PackageInput {
@@ -355,6 +251,18 @@ export interface PackageInput {
   quantity: number;
   declaredValue?: number;
 }
+
+export interface CalculatorInputs {
+  packages: PackageInput[];
+  phoneCount?: number;
+  cargoType?: CargoType;
+  /** Optional total CBM override for sea freight. */
+  totalCbmOverride?: number;
+}
+
+/* ---------------------------------------------------------------------------
+ * Weight / volume calculations
+ * ------------------------------------------------------------------------- */
 
 export interface ChargeableBreakdown {
   actualWeightKg: number;
@@ -382,6 +290,10 @@ export function calcSeaCBM(pkg: PackageInput): ChargeableBreakdown {
   };
 }
 
+/* ---------------------------------------------------------------------------
+ * Result shape
+ * ------------------------------------------------------------------------- */
+
 export interface EstimateResult {
   routeId: string;
   direction: Direction;
@@ -389,29 +301,82 @@ export interface EstimateResult {
   currency: string;
   chargeableBasis: "kg" | "CBM";
   chargeableQty: number;
+  ratePerUnit: number;
   freight: number;
   handling: number;
+  phoneFee: number;
+  phoneCount: number;
+  cargoType?: CargoType;
   minimumApplied: boolean;
   total: number;
   transitDisplay: string;
   reference: string;
   disclaimer: string;
+  /** Optional KES equivalent using centrally managed FX rate. */
+  kesEquivalent?: number;
+  kesRate?: number;
+  kesRateDate?: string;
 }
 
-export function calcEstimate(rate: RouteRate, pkg: PackageInput): EstimateResult {
-  const breakdown = rate.mode === "air"
-    ? calcAirChargeable(pkg, rate.volumetricDivisor)
-    : calcSeaCBM(pkg);
-  const chargeableQty = rate.mode === "air" ? breakdown.chargeableWeightKg : breakdown.cbm;
-  return estimateFromQty(rate, chargeableQty);
-}
+/* ---------------------------------------------------------------------------
+ * Main calculation
+ * ------------------------------------------------------------------------- */
 
-export function estimateFromQty(rate: RouteRate, chargeableQty: number): EstimateResult {
-  const rawFreight = chargeableQty * rate.rate;
+export function calcEstimate(
+  rate: RouteRate,
+  inputs: CalculatorInputs,
+  fx?: { kesPerUnit: number; date: string }
+): EstimateResult {
+  const { packages, phoneCount = 0, cargoType = "normal", totalCbmOverride } = inputs;
+
+  // Determine chargeable quantity
+  let chargeableQty = 0;
+  let actualWeightKg = 0;
+  let volumetricWeightKg = 0;
+  let cbm = 0;
+
+  for (const pkg of packages) {
+    if (rate.mode === "air") {
+      const b = calcAirChargeable(pkg, rate.volumetricDivisor);
+      actualWeightKg += b.actualWeightKg;
+      volumetricWeightKg += b.volumetricWeightKg;
+      cbm += b.cbm;
+      chargeableQty += b.chargeableWeightKg;
+    } else {
+      const b = calcSeaCBM(pkg);
+      actualWeightKg += b.actualWeightKg;
+      cbm += b.cbm;
+    }
+  }
+
+  if (rate.mode === "sea") {
+    chargeableQty = totalCbmOverride ?? cbm;
+  }
+
+  // Apply DGR rate if applicable
+  let effectiveRate = rate.rate;
+  if (rate.requiresCargoType && cargoType === "dgr" && rate.rateRestricted) {
+    effectiveRate = rate.rateRestricted;
+  }
+
+  // Freight
+  const rawFreight = chargeableQty * effectiveRate;
   const minimumApplied = rate.minimumCharge > 0 && rawFreight < rate.minimumCharge;
   const freight = minimumApplied ? rate.minimumCharge : rawFreight;
+
+  // Handling — once per shipment
   const handling = rate.handlingFee;
-  const total = freight + handling;
+
+  // Phone fee (Dubai air)
+  const phoneFee = rate.requiresPhoneCount && rate.phoneFee ? phoneCount * rate.phoneFee : 0;
+
+  const total = freight + handling + phoneFee;
+
+  // Optional KES equivalent
+  let kesEquivalent: number | undefined;
+  if (fx && rate.currency !== "KES") {
+    kesEquivalent = total * fx.kesPerUnit;
+  }
 
   return {
     routeId: rate.id,
@@ -420,16 +385,23 @@ export function estimateFromQty(rate: RouteRate, chargeableQty: number): Estimat
     currency: rate.currency,
     chargeableBasis: rate.mode === "air" ? "kg" : "CBM",
     chargeableQty,
+    ratePerUnit: effectiveRate,
     freight,
     handling,
+    phoneFee,
+    phoneCount,
+    cargoType: rate.requiresCargoType ? cargoType : undefined,
     minimumApplied,
     total,
     transitDisplay: rate.transit.display,
     reference: generateReference(),
     disclaimer:
-      "This is an approximate estimate only. Final cost depends on verified weight, " +
-      "dimensions, current rates and applicable customs charges. Request a confirmed " +
-      "quote from Kisima Cargo before shipping.",
+      "This estimate is based on the information provided. Final charges are subject to " +
+      "cargo verification, applicable customs requirements, additional services and " +
+      "current Kisima Cargo shipping rates.",
+    kesEquivalent,
+    kesRate: fx?.kesPerUnit,
+    kesRateDate: fx?.date,
   };
 }
 
@@ -440,7 +412,7 @@ export function generateReference(): string {
 }
 
 /* ---------------------------------------------------------------------------
- * Validation (unchanged)
+ * Validation
  * ------------------------------------------------------------------------- */
 
 export const packageSchema = z.object({
@@ -461,7 +433,7 @@ export function validatePackage(input: unknown): string | null {
 }
 
 /* ---------------------------------------------------------------------------
- * Additional services (unchanged)
+ * Additional services
  * ------------------------------------------------------------------------- */
 
 export const additionalServices = [
