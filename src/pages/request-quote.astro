@@ -40,8 +40,12 @@ const structuredData = {
         For a quick estimate before requesting a formal quote, use the <a href={toolRoutes.shippingCalculator.path} class="text-primary hover:underline">shipping calculator</a>.
       </p>
 
+      <!-- ESTIMATE SUMMARY PLACEHOLDER -->
+      <div id="estimateSummary" class="hidden mb-8 rounded-lg border border-border bg-muted/30 p-6 space-y-3"></div>
+
       <form
         name="quote-request"
+        id="quoteForm"
         method="POST"
         data-netlify="true"
         netlify-honeypot="bot-field"
@@ -77,7 +81,7 @@ const structuredData = {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <label class="block">
             <span class="text-sm font-medium mb-1.5 block">Shipping from <span class="text-destructive">*</span></span>
-            <select name="origin" required class="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm">
+            <select name="origin" id="originSelect" required class="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm">
               <option value="">Select origin</option>
               {Object.values(originRoutes).map((r) => (<option value={r.label}>{r.label}</option>))}
               <option value="Other">Other</option>
@@ -92,7 +96,7 @@ const structuredData = {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <label class="block">
             <span class="text-sm font-medium mb-1.5 block">Method</span>
-            <select name="method" class="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm">
+            <select name="method" id="methodSelect" class="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm">
               <option value="">Not sure / decide later</option>
               <option value="air">Air freight</option>
               <option value="sea">Sea freight</option>
@@ -100,22 +104,22 @@ const structuredData = {
           </label>
           <label class="block">
             <span class="text-sm font-medium mb-1.5 block">Cargo type</span>
-            <input name="cargoType" type="text" placeholder="e.g. clothing, electronics, machinery" class="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm" />
+            <input name="cargoType" id="cargoTypeInput" type="text" placeholder="e.g. clothing, electronics, machinery" class="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm" />
           </label>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <label class="block">
             <span class="text-sm font-medium mb-1.5 block">Approx. total weight (kg)</span>
-            <input name="weight" type="number" min="0" step="0.1" class="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm" />
+            <input name="weight" id="weightInput" type="number" min="0" step="0.1" class="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm" />
           </label>
           <label class="block">
             <span class="text-sm font-medium mb-1.5 block">No. of packages</span>
-            <input name="packages" type="number" min="0" step="1" class="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm" />
+            <input name="packages" id="packagesInput" type="number" min="0" step="1" class="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm" />
           </label>
           <label class="block">
             <span class="text-sm font-medium mb-1.5 block">Approx. total CBM</span>
-            <input name="cbm" type="number" min="0" step="0.01" class="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm" />
+            <input name="cbm" id="cbmInput" type="number" min="0" step="0.01" class="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm" />
           </label>
         </div>
 
@@ -142,7 +146,7 @@ const structuredData = {
 
         <label class="block">
           <span class="text-sm font-medium mb-1.5 block">Anything else we should know?</span>
-          <textarea name="notes" rows={5} placeholder="Specific items, deadlines, special requirements..." class="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm"></textarea>
+          <textarea name="notes" id="notesInput" rows={5} placeholder="Specific items, deadlines, special requirements..." class="w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm"></textarea>
         </label>
 
         <button type="submit" class="inline-flex items-center justify-center rounded-md bg-accent text-accent-foreground hover:bg-accent-hover px-6 py-3 text-base font-semibold transition-colors">
@@ -169,3 +173,119 @@ const structuredData = {
     </div>
   </section>
 </BaseLayout>
+
+<!-- ADDED is:inline -->
+<script is:inline>
+  console.log("🚀 [Quote Page] Script loaded!");
+
+  document.addEventListener("DOMContentLoaded", () => {
+    let estimate = null;
+    
+    // 1. Try SessionStorage
+    try {
+      const raw = sessionStorage.getItem("kisima_quote_estimate");
+      if (raw) {
+        estimate = JSON.parse(raw);
+        console.log("✅ [Quote Page] Found estimate in sessionStorage:", estimate);
+      }
+    } catch (e) {
+      console.warn("❌ [Quote Page] SessionStorage read failed:", e);
+    }
+
+    // 2. Fallback to URL Params
+    if (!estimate) {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has("ref")) {
+        console.log("✅ [Quote Page] Found estimate in URL params");
+        estimate = {
+          reference: params.get("ref"),
+          routeId: params.get("route"),
+          routeLabel: params.get("routeLabel"),
+          mode: params.get("mode"),
+          total: parseFloat(params.get("total") || "0"),
+          currency: params.get("currency") || "USD",
+          chargeableQty: parseFloat(params.get("qty") || "0"),
+          chargeableBasis: params.get("basis") || "kg",
+          freight: 0, handling: 0, phoneFee: 0, packages: []
+        };
+      } else {
+        console.log("ℹ️ [Quote Page] No estimate found (fresh page load).");
+      }
+    }
+
+    const summaryEl = document.getElementById("estimateSummary");
+    const form = document.getElementById("quoteForm");
+
+    if (estimate && summaryEl) {
+      const fmt = (n) => new Intl.NumberFormat("en-KE", { style: "currency", currency: estimate.currency }).format(n);
+
+      // Build Summary Card
+      summaryEl.innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="text-xs font-medium text-muted-foreground uppercase tracking-wide mb-1">Your estimate</p>
+            <p class="text-2xl font-heading font-bold">${fmt(estimate.total)}</p>
+            <p class="text-sm text-muted-foreground mt-1">${estimate.routeLabel} · ${(estimate.mode || "").toUpperCase()} freight</p>
+            <p class="text-sm text-muted-foreground">${Number(estimate.chargeableQty).toFixed(2)} ${estimate.chargeableBasis}</p>
+          </div>
+          <span class="text-xs text-muted-foreground whitespace-nowrap">Ref: <code class="font-mono">${estimate.reference}</code></span>
+        </div>
+      `;
+      summaryEl.classList.remove("hidden");
+
+      // Inject Hidden Fields
+      if (form) {
+        const h1 = document.createElement("input");
+        h1.type = "hidden"; h1.name = "estimate_reference"; h1.value = estimate.reference;
+        form.appendChild(h1);
+
+        const h2 = document.createElement("input");
+        h2.type = "hidden"; h2.name = "estimate_summary"; h2.value = JSON.stringify(estimate);
+        form.appendChild(h2);
+      }
+
+      // Auto-fill fields
+      const methodSelect = document.getElementById("methodSelect");
+      if (methodSelect && estimate.mode) methodSelect.value = estimate.mode;
+
+      const weightInput = document.getElementById("weightInput");
+      if (weightInput && estimate.packages && estimate.packages.length > 0) {
+        const total = estimate.packages.reduce((s, p) => s + (p.weight * p.quantity), 0);
+        if (total > 0) weightInput.value = total.toFixed(1);
+      }
+
+      const packagesInput = document.getElementById("packagesInput");
+      if (packagesInput && estimate.packages && estimate.packages.length > 0) {
+        const total = estimate.packages.reduce((s, p) => s + p.quantity, 0);
+        if (total > 0) packagesInput.value = total.toString();
+      }
+
+      const cbmInput = document.getElementById("cbmInput");
+      if (cbmInput && estimate.mode === "sea") cbmInput.value = Number(estimate.chargeableQty).toFixed(2);
+
+      const cargoTypeInput = document.getElementById("cargoTypeInput");
+      if (cargoTypeInput && estimate.cargoType) cargoTypeInput.value = estimate.cargoType.toUpperCase();
+
+      const originSelect = document.getElementById("originSelect");
+      if (originSelect && estimate.routeLabel) {
+        const originName = estimate.routeLabel.split("→")[0].trim().toLowerCase();
+        for (const opt of originSelect.options) {
+          if (opt.text.toLowerCase().includes(originName) || originName.includes(opt.text.toLowerCase())) {
+            originSelect.value = opt.value;
+            break;
+          }
+        }
+      }
+
+      const notesInput = document.getElementById("notesInput");
+      if (notesInput && !notesInput.value) {
+        notesInput.value = `Calculator Estimate Ref: ${estimate.reference}\n` +
+          `Route: ${estimate.routeLabel}\n` +
+          `Method: ${(estimate.mode || "").toUpperCase()}\n` +
+          `Chargeable: ${Number(estimate.chargeableQty).toFixed(2)} ${estimate.chargeableBasis}\n` +
+          `Total: ${estimate.currency} ${Number(estimate.total).toFixed(2)}\n\n` +
+          `(Package details attached automatically.)`;
+      }
+    }
+  });
+</script>
